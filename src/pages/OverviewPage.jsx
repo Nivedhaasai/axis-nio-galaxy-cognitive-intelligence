@@ -1,28 +1,42 @@
-import { AgentPipelinePanel } from '../components/AgentPipelinePanel'
-import { ClassifierPanel } from '../components/ClassifierPanel'
+import { CognitiveStateBanner } from '../components/CognitiveStateBanner'
+import { TrajectoryChart } from '../components/TrajectoryChart'
+import { ShapDriverCards } from '../components/ShapDriverCards'
+import { ZoneRing } from '../components/ZoneRing'
+import { StressClassification } from '../components/StressClassification'
+import { InterventionCard } from '../components/InterventionCard'
 import { ModeToggleCard } from '../components/ModeToggleCard'
-import { SignalStreamPanel } from '../components/SignalStreamPanel'
-import { TrajectoryPanel } from '../components/TrajectoryPanel'
-import { ZoneRingCard } from '../components/ZoneRingCard'
 
 export function OverviewPage() {
   return (
-    <>
-      <main className="grid grid-cols-1 gap-4 xl:grid-cols-[1.06fr_1fr_1fr]">
-        <SignalStreamPanel />
-        <div className="space-y-4">
-          <TrajectoryPanel />
-          <ZoneRingCard />
+    <div className="space-y-6">
+      {/* 1. Full-width Sticky Banner */}
+      <CognitiveStateBanner />
+
+      <main className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Primary Narrative: Trajectory + Drivers */}
+        <div className="space-y-6 lg:col-span-8">
+          {/* 2. Trajectory Engine (Dominant) */}
+          <TrajectoryChart />
+          
+          {/* 3. Explainability Drivers */}
+          <ShapDriverCards />
         </div>
-        <div className="space-y-4">
+
+        {/* Secondary Details: State + Classification + Intervention */}
+        <div className="space-y-6 lg:col-span-4">
+          {/* 5. Zone Ring (Contextualized) */}
+          <ZoneRing />
+
+          {/* 4. Stress Classification */}
+          <StressClassification />
+
+          {/* 6. Intervention (Human-centric) */}
+          <InterventionCard />
+
           <ModeToggleCard />
-          <ClassifierPanel />
         </div>
       </main>
 
-      <section className="mt-4">
-        <AgentPipelinePanel />
-      </section>
-    </>
+    </div>
   )
 }

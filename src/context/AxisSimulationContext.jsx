@@ -5,6 +5,8 @@ import {
   MAX_SECONDS,
   SIGNALS,
   ZONES,
+  STRESS_TYPES,
+  VALIDATION_METRICS,
   baselineZoneForSecond,
   buildSeedHistory,
   computeModel,
@@ -23,7 +25,7 @@ export function AxisSimulationProvider({ children }) {
   const [demoRunning, setDemoRunning] = useState(false)
   const [second, setSecond] = useState(0)
   const [memoryAction, setMemoryAction] = useState('none')
-  const [privacyExpanded, setPrivacyExpanded] = useState(true)
+  const [privacyExpanded, setPrivacyExpanded] = useState(false)
   const [history, setHistory] = useState(() => buildSeedHistory(16))
 
   useEffect(() => {
@@ -70,11 +72,32 @@ export function AxisSimulationProvider({ children }) {
   const zoneId = mode === 'baseline' ? baselineZoneId : axisZoneId
   const activeZone = ZONES[zoneId]
 
+  // Prediction logic: project current drift/spiral into next 10s
+  const predictedZoneId = Math.min(5, zoneId + (latest.driftRate > 1.5 ? 1 : 0))
+  const predictedZone = ZONES[predictedZoneId]
+  const timeToRisk = Math.max(2, Math.floor(25 - latest.driftRate * 8))
+
+  const topDrivers = useMemo(() => {
+    return latest.contributions.slice(0, 3).map(c => ({
+      ...SIGNALS.find(s => s.key === c.key),
+      impact: c.value
+    }))
+  }, [latest])
+
+  const stressType = useMemo(() => {
+    if (zoneId < 2) return null
+    // Heuristic: map zones to stress types for simulation
+    if (zoneId === 2) return STRESS_TYPES[0] // Task
+    if (zoneId === 3) return STRESS_TYPES[3] // Temporal
+    if (zoneId === 4) return STRESS_TYPES[2] // Decision
+    return STRESS_TYPES[1] // Social/Withdrawal
+  }, [zoneId])
+
   const activeAgentIndex = useMemo(() => getAgentIndex(mode, second), [mode, second])
   const recordingCue = useMemo(() => getRecordingCue(second), [second])
 
-  const interventionVisible = mode === 'axis' && second >= 30
-  const classificationVisible = mode === 'axis' && second >= 30
+  const interventionVisible = mode === 'axis' && second >= 32
+  const classificationVisible = mode === 'axis' && second >= 28
 
   const trajectoryHistory = history.map((item) => ({
     t: item.t,
@@ -107,6 +130,10 @@ export function AxisSimulationProvider({ children }) {
     latest,
     history,
     trajectoryHistory,
+    topDrivers,
+    stressType,
+    predictedZone,
+    timeToRisk,
     memoryAction,
     setMemoryAction,
     privacyExpanded,
@@ -124,6 +151,7 @@ export function AxisSimulationProvider({ children }) {
     zones: ZONES,
     signals: SIGNALS,
     agents: AGENTS,
+    validationMetrics: VALIDATION_METRICS,
   }
 
   return (

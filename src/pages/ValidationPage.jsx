@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { AgentPipelinePanel } from '../components/AgentPipelinePanel'
 import { ValidationMetricsPanel } from '../components/ValidationMetricsPanel'
 import { useAxisSimulation } from '../context/AxisSimulationContext'
 import { EVIDENCE_EXPORT_TEMPLATE } from '../data/axisData'
@@ -171,8 +170,6 @@ export function ValidationPage() {
           </div>
         </article>
       </main>
-
-      <AgentPipelinePanel />
     </div>
   )
 }

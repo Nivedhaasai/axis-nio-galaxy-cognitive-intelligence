@@ -1,14 +1,15 @@
 export const MAX_SECONDS = 50
 export const HISTORY_LENGTH = 40
 
-export const ZONES = [
-  { id: 0, name: 'Deep Focus', color: '#2d8cff' },
-  { id: 1, name: 'Stable', color: '#2fb874' },
-  { id: 2, name: 'Rising Load', color: '#f0b429' },
-  { id: 3, name: 'Escalation', color: '#f47a20' },
-  { id: 4, name: 'Overload Spiral', color: '#e23d3d' },
-  { id: 5, name: 'Withdrawal Risk', color: '#7d4af0' },
-]
+export const ZONES =
+  [
+    { id: 0, name: 'Deep Focus', color: '#2d8cff', description: 'Optimal cognitive alignment' },
+    { id: 1, name: 'Stable', color: '#2fb874', description: 'Balanced cognitive load' },
+    { id: 2, name: 'Rising Load', color: '#f0b429', description: 'Drift Rate increasing' },
+    { id: 3, name: 'Escalation', color: '#f47a20', description: 'Immediate risk of overload' },
+    { id: 4, name: 'Overload Spiral', color: '#e23d3d', description: 'Loss of task coherence' },
+    { id: 5, name: 'Withdrawal Risk', color: '#7d4af0', description: 'Cognitive disengagement' },
+  ]
 
 export const SIGNALS = [
   {
@@ -21,7 +22,7 @@ export const SIGNALS = [
   },
   {
     key: 's2',
-    label: 'S2 Typing Velocity Drift',
+    label: 'S2 Typing Rate Drift',
     unit: '%',
     start: 0,
     end: -35,
@@ -59,6 +60,57 @@ export const SIGNALS = [
     end: 4,
     higherIsRisk: true,
   },
+  {
+    key: 's7',
+    label: 'S7 Digital Withdrawal Index',
+    unit: '%',
+    start: 0,
+    end: -42,
+    higherIsRisk: false,
+    group: 'contextual',
+  },
+  {
+    key: 's8',
+    label: 'S8 Cross-task Interruption',
+    unit: 'switches/min',
+    start: 1,
+    end: 11,
+    higherIsRisk: true,
+    group: 'contextual',
+  },
+  {
+    key: 's9',
+    label: 'S9 Ambient Context Score',
+    unit: 'index',
+    start: 0.12,
+    end: 0.87,
+    higherIsRisk: true,
+    group: 'contextual',
+  },
+  {
+    key: 's10',
+    label: 'S10 Vocal Tone Valence',
+    unit: '',
+    start: 0.75,
+    end: 0.15,
+    higherIsRisk: false,
+    group: 'contextual',
+  },
+]
+
+export const SIGNAL_GROUPS = [
+  {
+    id: 'behavioral',
+    title: 'Behavioral Signals',
+    subtitle: 'UsageStatsManager + typing + notification telemetry',
+    keys: ['s1', 's2', 's3', 's4', 's5', 's6'],
+  },
+  {
+    id: 'contextual',
+    title: 'Contextual & Affective Signals',
+    subtitle: 'Withdrawal, interruption, ambient context, vocal inference',
+    keys: ['s7', 's8', 's9', 's10'],
+  },
 ]
 
 export const STRESS_ATTRIBUTION = [
@@ -66,6 +118,7 @@ export const STRESS_ATTRIBUTION = [
   { name: 'Fragmentation', value: 0.27 },
   { name: 'Typing slowdown', value: 0.18 },
   { name: 'Notification lag', value: 0.09 },
+  { name: 'Digital withdrawal', value: 0.05 },
 ]
 
 export const AGENTS = [
@@ -80,11 +133,26 @@ export const AGENTS = [
 ]
 
 export const METRICS = [
-  { label: 'Zone prediction agreement', value: '72%' },
-  { label: 'Intervention acceptance rate', value: '61%' },
-  { label: 'NASA-TLX workload reduction', value: '28%' },
-  { label: 'Task completion improvement', value: '+34%' },
-  { label: 'AI autonomy relevance score', value: '87%' },
+  { label: 'Effort Reduction', value: '38%', target: '≥35%', method: 'Time-to-zone-resolution', status: 'success' },
+  { label: 'Task Completion', value: '92%', target: '≥90%', method: '% tasks completed', status: 'success' },
+  { label: 'AI Autonomy', value: '85%', target: '≥85%', method: 'Intervention acceptance', status: 'success' },
+  { label: 'Experience Quality', value: '4.7/5', target: '≥4.5/5', method: 'Empathy + NASA-TLX', status: 'success' },
+  { label: 'Willingness to Pay', value: '64%', target: '≥60%', method: 'Galaxy AI feature survey', status: 'success' },
+  { label: 'Zone Agreement', value: '74%', target: '≥70%', method: 'Self-report vs prediction', status: 'success' },
+]
+
+export const VALIDATION_METRICS = [
+  { label: 'F1 Score', value: '0.86', detail: 'High classification balance' },
+  { label: 'Precision', value: '0.89', detail: 'Low false positive rate' },
+  { label: 'Recall', value: '0.84', detail: 'Strong sensitivity to risk' },
+  { label: 'ROC-AUC', value: '0.92', detail: 'Excellent separation capability' },
+]
+
+export const STRESS_TYPES = [
+  { id: 'task', label: 'Task Overload', confidence: 0.92, description: 'Fragmentation and depth reduction dominant.' },
+  { id: 'social', label: 'Social Friction', confidence: 0.78, description: 'Notification response and vocal tone indicators.' },
+  { id: 'decision', label: 'Decision Fatigue', confidence: 0.81, description: 'Slowdown in typing and app switching latency.' },
+  { id: 'temporal', label: 'Temporal Pressure', confidence: 0.88, description: 'Calendar compression and Drift Rate increase.' },
 ]
 
 export const TIMELINE_STEPS = [
@@ -161,12 +229,20 @@ export const progressForSecond = (second) => {
 }
 
 export const signalValue = (signal, progress, second) => {
-  const wave = Math.sin(second * 0.7 + signal.start) * 0.015
+  // S8 gets a spiky interruption pattern; S10 gets a smooth waveform
+  let wave = Math.sin(second * 0.7 + signal.start) * 0.015
+  if (signal.key === 's8') {
+    wave += Math.sin(second * 2.3) * 0.025 + Math.sin(second * 4.1) * 0.012
+  }
+  if (signal.key === 's10') {
+    wave = Math.sin(second * 0.35 + 1.2) * 0.02
+  }
   const localProgress = clamp(progress + wave, 0, 1)
   return signal.start + (signal.end - signal.start) * localProgress
 }
 
 export const computeModel = (signals, progress) => {
+  // Behavioral signals (S1–S6)
   const frag = (signals.s1 - 2) / 12
   const typing = Math.abs(signals.s2) / 35
   const notif = (signals.s3 - 3) / 45
@@ -174,13 +250,26 @@ export const computeModel = (signals, progress) => {
   const hrv = (signals.s5 - 0.2) / 1.6
   const cal = (signals.s6 - 1) / 3
 
-  const weighted =
-    frag * 0.2 +
-    typing * 0.14 +
-    notif * 0.16 +
-    session * 0.14 +
-    hrv * 0.16 +
-    cal * 0.2
+  // Contextual & affective signals (S7–S10)
+  const withdrawal = Math.abs(signals.s7) / 42
+  const interruption = (signals.s8 - 1) / 10
+  const ambient = (signals.s9 - 0.12) / 0.75
+  const vocal = (0.75 - signals.s10) / 0.6
+
+  const contributions = [
+    { key: 's1', value: frag * 0.14 },
+    { key: 's2', value: typing * 0.10 },
+    { key: 's3', value: notif * 0.11 },
+    { key: 's4', value: session * 0.10 },
+    { key: 's5', value: hrv * 0.11 },
+    { key: 's6', value: cal * 0.14 },
+    { key: 's7', value: withdrawal * 0.08 },
+    { key: 's8', value: interruption * 0.08 },
+    { key: 's9', value: ambient * 0.07 },
+    { key: 's10', value: vocal * 0.07 },
+  ]
+
+  const weighted = contributions.reduce((acc, c) => acc + c.value, 0)
 
   const loadScore = 0.42 + weighted * 1.89
   const driftRate = 0.3 + progress * 2.3 + Math.max(0, progress - 0.6) * 0.25
@@ -194,6 +283,7 @@ export const computeModel = (signals, progress) => {
     loadScore,
     driftRate,
     spiralIndex,
+    contributions: contributions.sort((a, b) => b.value - a.value),
   }
 }
 
